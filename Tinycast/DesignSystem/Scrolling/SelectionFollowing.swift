@@ -38,19 +38,13 @@ private struct SelectionFollowing: ViewModifier {
 
     @State private var band = Band(insetTop: 0, height: 0)
     @State private var selection: CGRect?
-    /// Where the selection is still owed a place; nil once it has one, and the pointer owns it.
-    @State private var target: Target?
+    /// True from a `follow` until the selection is in the band; the pointer owns it after that.
+    @State private var following = false
+    @State private var landingRetry: Task<Void, Never>?
 
     private struct Band: Equatable {
         var insetTop: CGFloat
         var height: CGFloat
-    }
-
-    private enum Target {
-        /// Anywhere inside the band, by the least movement.
-        case band
-        /// The band's middle, which needs the row's measured frame to land exactly.
-        case middle
     }
 
     func body(content: Content) -> some View {
@@ -74,43 +68,45 @@ private struct SelectionFollowing: ViewModifier {
             .onChange(of: scroll) { _, scroll in begin(scroll.kind) }
             // A screen swapped in under an already-set intent never sees the change above.
             .onAppear { begin(scroll.kind) }
+            .onDisappear { landingRetry?.cancel() }
     }
 
     private func begin(_ kind: ScrollIntent.Kind) {
+        landingRetry?.cancel()
+        landingRetry = nil
         switch kind {
         case .top:
-            target = nil
+            following = false
             proxy.scrollToOrigin()
+            // The first call can precede the anchor's layout; restate it before the first frame.
+            landingRetry = Task { @MainActor in
+                await Task.yield()
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                proxy.scrollToOrigin()
+            }
         case .follow:
-            target = .band
-            align()
-        case .center:
-            target = .middle
+            following = true
             align()
         }
     }
 
     private func align() {
-        guard let target, let row else { return }
+        guard following, let row else { return }
         // Origin, not the row's top, so the first row's section header stays on screen.
         if atOrigin {
-            self.target = nil
+            following = false
             return proxy.scrollToOrigin()
         }
         // The lazy stack dropped the selected row: bring it back by id, then re-check its frame.
         guard let selection else {
-            return proxy.scrollTo(row, anchor: target == .middle ? .center : nil)
-        }
-        // A measured row centres exactly, so there is nothing left to watch for.
-        if target == .middle {
-            self.target = nil
-            return proxy.scrollTo(row, anchor: .center)
+            return proxy.scrollTo(row, anchor: nil)
         }
         guard
             let edge = SelectionReveal.edge(
                 rowTop: selection.minY, rowBottom: selection.maxY, band: band.height)
         else {
-            self.target = nil
+            following = false
             return
         }
         proxy.scrollTo(row, anchor: edge == .top ? .top : .bottom)

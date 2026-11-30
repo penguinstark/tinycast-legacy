@@ -425,7 +425,7 @@ struct RootPaletteView: View {
             .onChange(of: vm.query) {
                 resetCompactSelection()
                 if vm.collapseQueryLineBreaks() { return }
-                land(restoringSelection: true)
+                land()
                 if vm.mode == .fileSearch { fileSearch.search(vm.query, filter: vm.fileSearchFilter) }
                 if vm.mode == .launcher { core.fileSearchCoordinator.searchFromLauncher(vm.query) }
                 if vm.mode == .dictionary { dictionary.lookUp(vm.query) }
@@ -443,7 +443,7 @@ struct RootPaletteView: View {
             }
             .modifier(ExtensionSelectionForwarder(screen: extensionScreen, selection: vm.selection))
             // A narrower list means the old index points at a different row, or at none.
-            .onChange(of: vm.clipboardFilter) { land(restoringSelection: true) }
+            .onChange(of: vm.clipboardFilter) { land() }
             // The filter is part of the query, so narrowing re-runs it rather than thinning rows.
             .onChange(of: vm.fileSearchFilter) {
                 land()
@@ -455,7 +455,7 @@ struct RootPaletteView: View {
                 vm.emojiCategoryFilter = .all
                 vm.emojiGridColumnsOverride = nil
                 if menuOpen { closeMenus() }
-                land(restoringSelection: true)
+                land()
                 searchFocused = !screen.hidesSearchField
                 if vm.mode != .uninstall { uninstall.cancel() }
                 // Entering with no query is the blank screen's own request for recents.
@@ -1392,12 +1392,10 @@ struct RootPaletteView: View {
 
     // MARK: - Actions
 
-    /// Every reset lands here, so handlers that fire together agree in whatever order they run.
-    private func land(restoringSelection: Bool = false) {
-        let restored = restoringSelection ? vm.restoredSelection : nil
-        let landing = restored.map { min($0, max(screen.rows.count - 1, 0)) } ?? screen.landingSelection
-        vm.selection = landing
-        scroll = ScrollIntent(kind: restored != nil ? .follow : landing == 0 ? .top : .center)
+    /// Every reset lands at the top, so handlers firing together agree whatever order they run.
+    private func land() {
+        vm.selection = 0
+        scroll = ScrollIntent(kind: .top)
     }
 
     private func move(_ delta: Int, in screen: any PaletteScreen) {
