@@ -36,20 +36,14 @@ private struct SelectionFollowing: ViewModifier {
     let atOrigin: Bool
     let proxy: ScrollViewProxy
 
-    @State private var band = Band(insetTop: 0, height: 0, offset: 0)
+    @State private var band = Band(insetTop: 0, height: 0)
     @State private var selection: CGRect?
     /// Where the selection is still owed a place; nil once it has one, and the pointer owns it.
     @State private var target: Target?
-    @State private var originControl = ScrollOriginControl()
-    /// A top landing is held until the measured offset matches AppKit's resting origin.
-    @State private var originOwed = false
-    @State private var originAttempts = 0
-    @State private var originRelease: Task<Void, Never>?
 
     private struct Band: Equatable {
         var insetTop: CGFloat
         var height: CGFloat
-        var offset: CGFloat
     }
 
     private enum Target {
@@ -61,22 +55,10 @@ private struct SelectionFollowing: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.scrollOriginControl, originControl)
             .onScrollGeometryRead(for: Band.self) {
-                Band(
-                    insetTop: $0.contentInsets.top, height: $0.containerSize.height,
-                    offset: $0.contentOffset.y)
+                Band(insetTop: $0.contentInsets.top, height: $0.containerSize.height)
             } action: { old, new in
                 band = new
-                // SwiftUI's anchor cannot reach the inset-adjusted origin; AppKit's bounds can.
-                if originOwed {
-                    if abs(new.offset + new.insetTop) <= 0.5 || originAttempts >= 4 {
-                        releaseOrigin()
-                    } else {
-                        originAttempts += 1
-                        originControl.reset?()
-                    }
-                }
                 // The inset settles after mount and moves the resting offset: restate a landing.
                 if old.insetTop != new.insetTop, scroll.kind != .follow {
                     return begin(scroll.kind)
@@ -92,40 +74,20 @@ private struct SelectionFollowing: ViewModifier {
             .onChange(of: scroll) { _, scroll in begin(scroll.kind) }
             // A screen swapped in under an already-set intent never sees the change above.
             .onAppear { begin(scroll.kind) }
-            .onDisappear { originRelease?.cancel() }
     }
 
     private func begin(_ kind: ScrollIntent.Kind) {
-        originRelease?.cancel()
-        originRelease = nil
         switch kind {
         case .top:
             target = nil
-            originOwed = true
-            originAttempts = 0
-            originControl.reset?()
-            // The installer may attach a frame later; let the geometry check settle it.
-            originRelease = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(150))
-                originOwed = false
-                originAttempts = 0
-            }
+            proxy.scrollToOrigin()
         case .follow:
-            originOwed = false
             target = .band
             align()
         case .center:
-            originOwed = false
             target = .middle
             align()
         }
-    }
-
-    private func releaseOrigin() {
-        originRelease?.cancel()
-        originRelease = nil
-        originOwed = false
-        originAttempts = 0
     }
 
     private func align() {
@@ -133,8 +95,7 @@ private struct SelectionFollowing: ViewModifier {
         // Origin, not the row's top, so the first row's section header stays on screen.
         if atOrigin {
             self.target = nil
-            originControl.reset?()
-            return
+            return proxy.scrollToOrigin()
         }
         // The lazy stack dropped the selected row: bring it back by id, then re-check its frame.
         guard let selection else {
