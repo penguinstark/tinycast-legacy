@@ -141,6 +141,9 @@ enum SettingsSearchCatalog {
             .generalAppearance, "Show animations",
             keywords: ["motion", "transitions", "reduce motion", "effects", "instant"]),
         .init(
+            .generalAppearance, "Animate launcher opening",
+            keywords: ["zoom", "scale", "open", "instant", "fast", "launcher"]),
+        .init(
             .generalAppearance, "Interface size",
             keywords: ["text size", "font size", "scale", "zoom", "bigger", "larger", "legible"]),
         .init(

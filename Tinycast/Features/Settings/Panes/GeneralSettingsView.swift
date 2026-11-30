@@ -76,6 +76,9 @@ struct GeneralSettingsView: View {
                 Toggle(isOn: $settings.animationsEnabled) {
                     SettingsRowTitle(.generalAppearance, "Show animations")
                 }
+                Toggle(isOn: $settings.animatePaletteOpen) {
+                    SettingsRowTitle(.generalAppearance, "Animate launcher opening")
+                }
                 InterfaceSizeRow()
                 WindowModeRow()
                     .background {

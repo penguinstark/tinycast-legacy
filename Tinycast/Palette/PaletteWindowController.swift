@@ -389,6 +389,8 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         if let panel { return panel }
         let root = RootPaletteView().paletteEnvironment(core)
         let panel = PalettePanel(rootView: root)
+        panel.isOpeningAnimated = core.settings.animatePaletteOpen
+        panel.followMotion()
         panel.delegate = self
         panel.paletteState = core.palette
         // The switch is scoped to the palette's own editing context, never applied globally.
@@ -489,6 +491,13 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
     func applyCollapsed(_ collapsed: Bool) {
         guard let panel else { return }
         positionPanel(panel, collapsed: collapsed)
+    }
+
+    /// Re-point a built panel when the launcher's own opening animation preference changes.
+    func applyPaletteMotion() {
+        guard let panel else { return }
+        panel.isOpeningAnimated = core.settings.animatePaletteOpen
+        panel.followMotion()
     }
 
     /// A new width invalidates the placement the cached anchor encoded, so re-resolve it.

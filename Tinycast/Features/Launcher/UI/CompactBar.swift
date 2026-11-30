@@ -41,6 +41,7 @@ struct CompactBar: View {
     let selection: CommandID?
     let onRun: (CommandID) -> Void
     @Environment(PaletteState.self) private var palette
+    @Environment(AppSettings.self) private var settings
     @Environment(\.metrics) private var metrics
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isRevealed = false
@@ -48,6 +49,7 @@ struct CompactBar: View {
     var body: some View {
         let geometry = CompactBarGeometry(metrics: metrics, count: commands.count)
         let revealed = isRevealed
+        let instant = reduceMotion || !settings.animatePaletteOpen
         let capsule = Capsule(style: .continuous)
         ZStack(alignment: .topLeading) {
             capsule.fill(.clear)
@@ -55,25 +57,25 @@ struct CompactBar: View {
                 .frame(maxHeight: .infinity)
                 .frosted(in: capsule)
                 .animation(
-                    reduceMotion ? nil : BarMotion.capsule.delay(BarMotion.revealDelay),
+                    instant ? nil : BarMotion.capsule.delay(BarMotion.revealDelay),
                     value: revealed)
             ForEach(Array(commands.enumerated()), id: \.element) { index, command in
-                button(command, at: index, geometry: geometry, revealed: revealed)
+                button(command, at: index, geometry: geometry, revealed: revealed, instant: instant)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay { scrim(geometry: geometry, revealed: revealed) }
+        .overlay { scrim(geometry: geometry, revealed: revealed, instant: instant) }
         // Above the frost rather than inside it, where a morph would smear them.
         .overlay(alignment: .topLeading) {
             ForEach(Array(commands.enumerated()), id: \.element) { index, command in
-                glyph(command, at: index, geometry: geometry, revealed: revealed)
+                glyph(command, at: index, geometry: geometry, revealed: revealed, instant: instant)
             }
         }
         .task(id: palette.isVisible) { await followVisibility() }
     }
 
     private func button(
-        _ command: CommandID, at index: Int, geometry: CompactBarGeometry, revealed: Bool
+        _ command: CommandID, at index: Int, geometry: CompactBarGeometry, revealed: Bool, instant: Bool
     ) -> some View {
         Button {
             onRun(command)
@@ -94,11 +96,11 @@ struct CompactBar: View {
         .scaleEffect(revealed ? 1 : BarMotion.parkedScale)
         .position(revealed ? geometry.center(of: index) : geometry.parked)
         .allowsHitTesting(revealed)
-        .animation(travel(index), value: revealed)
+        .animation(travel(index, instant: instant), value: revealed)
     }
 
     /// The selected button stays out of the mask, so its tint reads undimmed.
-    private func scrim(geometry: CompactBarGeometry, revealed: Bool) -> some View {
+    private func scrim(geometry: CompactBarGeometry, revealed: Bool, instant: Bool) -> some View {
         Theme.Colors.panelScrim
             .mask {
                 ZStack(alignment: .topLeading) {
@@ -106,7 +108,7 @@ struct CompactBar: View {
                         .frame(width: geometry.capsuleWidth(revealed: revealed))
                         .frame(maxHeight: .infinity)
                         .animation(
-                            reduceMotion ? nil : BarMotion.capsule.delay(BarMotion.revealDelay),
+                            instant ? nil : BarMotion.capsule.delay(BarMotion.revealDelay),
                             value: revealed)
                     ForEach(Array(commands.enumerated()), id: \.element) { index, command in
                         Circle().fill(.white)
@@ -114,7 +116,7 @@ struct CompactBar: View {
                             .opacity(revealed && selection != command ? 1 : 0)
                             .scaleEffect(revealed ? 1 : BarMotion.parkedScale)
                             .position(revealed ? geometry.center(of: index) : geometry.parked)
-                            .animation(travel(index), value: revealed)
+                            .animation(travel(index, instant: instant), value: revealed)
                     }
                 }
             }
@@ -123,7 +125,7 @@ struct CompactBar: View {
     }
 
     private func glyph(
-        _ command: CommandID, at index: Int, geometry: CompactBarGeometry, revealed: Bool
+        _ command: CommandID, at index: Int, geometry: CompactBarGeometry, revealed: Bool, instant: Bool
     ) -> some View {
         SymbolImage(
             name: command.sfSymbol, size: metrics.scaled(Theme.Typography.headerIconSize),
@@ -133,11 +135,11 @@ struct CompactBar: View {
         .foregroundStyle(
             selection == command ? Theme.Colors.compactShortcutSelectedInk : Theme.Colors.textSecondary
         )
-        .animation(fade(index)) {
+        .animation(fade(index, instant: instant)) {
             $0.opacity(revealed ? 1 : 0).blur(radius: revealed ? 0 : BarMotion.glyphBlur)
         }
         // Shrinks with its circle but never travels: glyphs sent home would pile into one blot.
-        .animation(travel(index)) {
+        .animation(travel(index, instant: instant)) {
             $0.scaleEffect(revealed ? 1 : BarMotion.parkedScale)
         }
         .position(geometry.center(of: index))
@@ -145,13 +147,13 @@ struct CompactBar: View {
         .accessibilityHidden(true)
     }
 
-    private func travel(_ index: Int) -> Animation? {
-        guard !reduceMotion else { return nil }
+    private func travel(_ index: Int, instant: Bool) -> Animation? {
+        guard !instant else { return nil }
         return BarMotion.button.delay(BarMotion.revealDelay + BarMotion.stagger * Double(index))
     }
 
-    private func fade(_ index: Int) -> Animation? {
-        guard !reduceMotion else { return nil }
+    private func fade(_ index: Int, instant: Bool) -> Animation? {
+        guard !instant else { return nil }
         return .easeOut(duration: BarMotion.glyphFade)
             .delay(BarMotion.revealDelay + BarMotion.glyphDelay + BarMotion.stagger * Double(index))
     }

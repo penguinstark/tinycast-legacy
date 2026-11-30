@@ -252,6 +252,9 @@ final class PalettePanel: NSPanel, AnimatedPanel {
             return false
         }
     }
+    /// The launcher opens at once unless the user opts back into the native zoom.
+    var isOpeningAnimated = false
+
     init<Content: View>(rootView: Content) {
         super.init(
             contentRect: NSRect(

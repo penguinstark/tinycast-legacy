@@ -271,6 +271,11 @@ final class AppSettings {
         didSet { defaults.set(animationsEnabled, forKey: Key.animationsEnabled.rawValue) }
     }
 
+    /// The palette opens at once by default; the native zoom can be turned back on here.
+    var animatePaletteOpen: Bool {
+        didSet { defaults.set(animatePaletteOpen, forKey: Key.animatePaletteOpen.rawValue) }
+    }
+
     /// Where a drag left the panel's top-left, per display and relative to it.
     var palettePositions: [String: [Double]] {
         didSet { defaults.set(palettePositions, forKey: Key.palettePosition.rawValue) }
@@ -763,6 +768,7 @@ final class AppSettings {
         animationsEnabled =
             defaults.object(forKey: Key.animationsEnabled.rawValue) == nil
             || defaults.bool(forKey: Key.animationsEnabled.rawValue)
+        animatePaletteOpen = defaults.bool(forKey: Key.animatePaletteOpen.rawValue)
         palettePositions =
             defaults.dictionary(forKey: Key.palettePosition.rawValue)
             as? [String: [Double]] ?? [:]
