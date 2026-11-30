@@ -72,6 +72,8 @@ private struct SelectionFollowing: ViewModifier {
                 }
             }
             .onChange(of: scroll) { _, scroll in begin(scroll.kind) }
+            // A screen swapped in under an already-set intent never sees the change above.
+            .onAppear { begin(scroll.kind) }
     }
 
     private func begin(_ kind: ScrollIntent.Kind) {

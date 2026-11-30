@@ -1,7 +1,4 @@
-<h1 align="center">
-  <a href="https://github.com/penguinstark/tinycast-legacy"><img src="docs/images/icon.png" alt="Tinycast Legacy app icon" width="128" height="128"></a><br>
-  Tinycast Legacy
-</h1>
+<h1 align="center">Tinycast Legacy</h1>
 
 <p align="center">
   A macOS 14.4 fork of Tinycast, the native launcher for everyday productivity.
@@ -9,7 +6,6 @@
 
 <p align="center">
   <a href="#build"><strong>Build</strong></a> ·
-  <a href="docs/README.md"><strong>Docs</strong></a> ·
   <a href="https://github.com/penguinstark/tinycast-legacy"><strong>Source</strong></a>
 </p>
 
@@ -18,10 +14,6 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-14.4%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple" /><img alt="macOS 14.4 or later" src="https://shieldcn.dev/badge/MACOS-14.4%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple" /></picture>
   <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=swift&amp;valueColor=FB923C" /><img alt="Swift 6" src="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=swift&amp;valueColor=EA580C" /></picture>
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale" /><img alt="License: AGPL-3.0" src="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale" /></picture></a>
-</p>
-
-<p align="center">
-  <img src="docs/screenshot.jpg" alt="Tinycast Legacy command palette">
 </p>
 
 Built with SwiftUI and AppKit. No dependencies, no Electron, no telemetry. It runs your Raycast
@@ -47,8 +39,6 @@ its preferences, caches and permissions apart from the Release build.
 
 There is no published download and no Homebrew cask for this fork. Build it locally, and install the
 Release product wherever you keep your apps. Updates are whatever you build next.
-
-More in [docs/development.md](docs/development.md) and [docs/testing.md](docs/testing.md).
 
 ## License
 
