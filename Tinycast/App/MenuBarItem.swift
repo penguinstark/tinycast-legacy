@@ -24,7 +24,7 @@ struct MenuBarMenu: View {
             }
         }
         Divider()
-        Button("Settings…") { AppCore.shared.settingsCoordinator.showSettings() }
+        Button("Settings…") { AppCore.shared.launcherCoordinator.runCommand(.settings) }
             .keyboardShortcut(",")
         Divider()
         // No ⌘Q: the app menu binds it to Close Settings, and two contradictory ⌘Qs is a lie.
