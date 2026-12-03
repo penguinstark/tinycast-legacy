@@ -339,6 +339,10 @@ final class AppCore {
                 case .menuSearch: self?.menuSearchCoordinator.load()
                 case .switchWindows: self?.windowSwitchCoordinator.load()
                 case .rooms, .roomWindows: self?.roomCoordinator.load()
+                case .emoji:
+                    if let self, !self.emojiIndex.isLoaded {
+                        Task { await self.emojiIndex.load(languages: SystemLanguages.preferred) }
+                    }
                 default: break
                 }
             }
@@ -349,7 +353,6 @@ final class AppCore {
                 self?.paletteCoordinator.prewarm()
             }
             Task { await appIndex.refresh() }
-            Task { await emojiIndex.load(languages: SystemLanguages.preferred) }
             currencyRates.start()
 
             hyperKey.healthTicker = healthTicker

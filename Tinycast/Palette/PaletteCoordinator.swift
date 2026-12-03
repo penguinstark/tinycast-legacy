@@ -128,6 +128,7 @@ final class PaletteCoordinator {
         menuSearch.reset()
         windowSwitch.reset()
         windowController.hide(restoreFocus: restoreFocus)
+        malloc_zone_pressure_relief(nil, 0)
     }
 
     /// A row dragged out and landed is a finished errand, so the palette leaves as after a paste.
